@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+	<title>Bravespire</title>
+	<link rel="preload" as="font" type="font/woff" href="shantell-boot.woff" crossorigin>
+	<link rel="preload" as="image" href="loading_bg.jpg">
+	<style>
+@font-face {
+	font-family: 'ShantellBoot';
+	src: url('shantell-boot.woff') format('woff');
+	font-weight: 800;
+	font-style: normal;
+	font-display: swap;
+}
+
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	width: 100%;
+	height: 100%;
+}
+
+body {
+	color: #fff4dc;
+	background-color: #0b0e22;
+	overflow: hidden;
+	touch-action: none;
+	font-family: 'ShantellBoot', 'Trebuchet MS', system-ui, sans-serif;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#boot-screen {
+	position: fixed;
+	inset: 0;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	align-items: center;
+	padding: clamp(16px, 3vh, 32px) 16px clamp(18px, 3.5vh, 36px);
+	box-sizing: border-box;
+	background: #0b0e22 url('loading_bg.jpg') center center / cover no-repeat;
+	transition: opacity 0.28s ease-out;
+}
+
+#boot-screen.fade-out {
+	opacity: 0;
+	pointer-events: none;
+}
+
+#boot-shade {
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(180deg, rgba(6, 6, 22, 0.78) 0%, rgba(6, 6, 22, 0.1) 40%, rgba(6, 6, 22, 0.82) 100%);
+	pointer-events: none;
+}
+
+.boot-logo {
+	position: relative;
+	z-index: 2;
+	text-align: center;
+}
+
+.boot-logo img {
+	width: min(620px, 78vw);
+	height: auto;
+	filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.6));
+	animation: logo-bob 3.4s ease-in-out infinite;
+}
+
+@keyframes logo-bob {
+	0%, 100% { transform: translateY(0); }
+	50% { transform: translateY(8px); }
+}
+
+.boot-panel {
+	position: relative;
+	z-index: 2;
+	width: min(720px, 92vw);
+	padding: 16px 22px 18px;
+	background: linear-gradient(180deg, #2c3768 0%, #1d2550 52%, #151a36 100%);
+	border: 4px solid #f0b23a;
+	border-radius: 16px;
+	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72), inset 0 2px 0 rgba(255, 230, 160, 0.4), inset 0 0 0 2px #3a1e0c, 0 0 0 2px #120a06;
+	box-sizing: border-box;
+	text-align: center;
+}
+
+#boot-tip {
+	margin: 0 0 12px;
+	font-size: clamp(14px, 1.9vw, 18px);
+	line-height: 1.3;
+	color: #fff4dc;
+	text-shadow: 0 2px 4px #180a02, -1px -1px 0 #1c0f05, 1px 1px 0 #1c0f05;
+	min-height: 1.4em;
+}
+
+.bar-trough {
+	position: relative;
+	height: 36px;
+	background: #0a0d1e;
+	border: 3px solid #e9b347;
+	border-radius: 12px;
+	padding: 3px;
+	box-sizing: border-box;
+	box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.85);
+	overflow: hidden;
+}
+
+#bar-fill {
+	position: relative;
+	height: 100%;
+	width: 3%;
+	border-radius: 7px;
+	background: linear-gradient(180deg, #7cf057 0%, #49b830 55%, #2e841c 100%);
+	box-shadow: 0 0 12px rgba(102, 232, 74, 0.45);
+	transition: width 0.14s linear;
+}
+
+#bar-fill::after {
+	content: '';
+	position: absolute;
+	left: 4px;
+	right: 4px;
+	top: 2px;
+	height: 36%;
+	border-radius: 5px;
+	background: rgba(255, 255, 220, 0.32);
+}
+
+#bar-text {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: clamp(13px, 1.8vw, 17px);
+	color: #ffffff;
+	text-shadow:
+		-1.5px -1.5px 0 #170a02, 1.5px -1.5px 0 #170a02,
+		-1.5px 1.5px 0 #170a02, 1.5px 1.5px 0 #170a02,
+		0 2px 4px rgba(0, 0, 0, 0.85);
+	pointer-events: none;
+}
+
+#status-notice {
+	display: none;
+	margin-top: 12px;
+	padding: 10px 14px;
+	background: #5b1d1a;
+	border: 2px solid #e06b5a;
+	border-radius: 10px;
+	color: #ffe8e4;
+	font-size: 14px;
+	line-height: 1.35;
+}
+	</style>
+	<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+</head>
+<body>
+	<canvas id="canvas">Ваш браузер не поддерживает Canvas.</canvas>
+	<noscript>Включите JavaScript для запуска игры.</noscript>
+
+	<div id="boot-screen">
+		<div id="boot-shade"></div>
+		<div class="boot-logo"><img src="boot_logo.png" alt="Bravespire — Башни и Герои"></div>
+		<div class="boot-panel">
+			<p id="boot-tip">Совет: Быстрые волки и разведчики срезают путь по лесным тропинкам!</p>
+			<div class="bar-trough">
+				<div id="bar-fill"></div>
+				<div id="bar-text">Загрузка ресурсов... 0%</div>
+			</div>
+			<div id="status-notice"></div>
+		</div>
+	</div>
+
+	<script>
+// Подменяем .pck на .pckz (gzip-поток) в браузерах с DecompressionStream для ускорения загрузки по сети.
+(function () {
+	if (typeof window.fetch !== 'function' || typeof window.DecompressionStream !== 'function') {
+		return;
+	}
+	const origFetch = window.fetch.bind(window);
+	window.fetch = function (input, init) {
+		const url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+		if (/\.pck(\?.*)?$/i.test(url)) {
+			const gzUrl = url.replace(/\.pck(\?.*)?$/i, '.pckz$1');
+			return origFetch(gzUrl, init).then(function (resp) {
+				if (!resp.ok || !resp.body) {
+					return origFetch(input, init);
+				}
+				const ds = new DecompressionStream('gzip');
+				const stream = resp.body.pipeThrough(ds);
+				return new Response(stream, {
+					status: 200,
+					statusText: 'OK',
+					headers: { 'Content-Type': 'application/octet-stream' },
+				});
+			}).catch(function () {
+				return origFetch(input, init);
+			});
+		}
+		return origFetch(input, init);
+	};
+}());
+	</script>
+
+	<script src="td_25a18832.js"></script>
+	<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"td_25a18832","experimentalVK":false,"fileSizes":{"td_25a18832.pck":25515616,"td_25a18832.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const screen = document.getElementById('boot-screen');
+	const barFill = document.getElementById('bar-fill');
+	const barText = document.getElementById('bar-text');
+	const tipEl = document.getElementById('boot-tip');
+	const noticeEl = document.getElementById('status-notice');
+
+	const tips = [
+		'Быстрые волки и разведчики срезают путь по лесным тропинкам!',
+		'Казармы задерживают врагов у развилок — прикрывайте короткие дороги.',
+		'Маги пробивают тяжёлую броню орков, а катапульта бьёт по толпе.',
+		'Колёсико мыши и щипок позволяют отдалить камеру до 200%.',
+		'Досрочный вызов следующей волны приносит дополнительное золото.',
+		'Нажмите F3 или кликните по счётчику FPS в правом углу, чтобы переключить его.',
+	];
+	let tipIdx = Math.floor(Math.random() * tips.length);
+	tipEl.textContent = 'Совет: ' + tips[tipIdx];
+	const tipTimer = setInterval(function () {
+		tipIdx = (tipIdx + 1) % tips.length;
+		tipEl.textContent = 'Совет: ' + tips[tipIdx];
+	}, 4500);
+
+	const fallbackTotal = Object.values(GODOT_CONFIG.fileSizes || {}).reduce(function (a, b) {
+		return a + (Number(b) || 0);
+	}, 0);
+
+	function fmtMB(bytes) {
+		return (bytes / (1024 * 1024)).toFixed(1);
+	}
+
+	function setProgress(current, total) {
+		const effTotal = total > 0 ? total : fallbackTotal;
+		if (effTotal > 0 && current > 0) {
+			const pct = Math.max(2, Math.min(99, Math.round((current / effTotal) * 100)));
+			barFill.style.width = pct + '%';
+			barText.textContent = 'Загрузка... ' + pct + '% (' + fmtMB(current) + ' / ' + fmtMB(effTotal) + ' МБ)';
+		}
+	}
+
+	function showError(err) {
+		console.error(err);
+		clearInterval(tipTimer);
+		const msg = err instanceof Error ? err.message : String(err || 'Ошибка запуска игры.');
+		noticeEl.textContent = msg;
+		noticeEl.style.display = 'block';
+	}
+
+	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+	if (missing.length !== 0) {
+		showError('Браузер не поддерживает необходимые функции WebGL/WASM: ' + missing.join(', '));
+		return;
+	}
+
+	engine.startGame({
+		onProgress: setProgress,
+	}).then(function () {
+		clearInterval(tipTimer);
+		barFill.style.width = '100%';
+		barText.textContent = 'Готово! Запуск мира...';
+		screen.classList.add('fade-out');
+		setTimeout(function () {
+			if (screen.parentNode) {
+				screen.remove();
+			}
+		}, 320);
+	}, showError);
+}());
+	</script>
+</body>
+</html>
+
